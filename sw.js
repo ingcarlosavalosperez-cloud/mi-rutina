@@ -1,5 +1,5 @@
-// Mi Rutina Gym — service worker v3.4 (red primero para la página, caché como respaldo sin conexión)
-const C='mi-rutina-v3.4';
+// Mi Rutina Gym — service worker v3.5 (red primero para la página, caché como respaldo sin conexión)
+const C='mi-rutina-v3.6';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.webmanifest','icon.svg','icon-192.png'])).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

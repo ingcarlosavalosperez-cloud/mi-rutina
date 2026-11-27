@@ -103,7 +103,7 @@ fieldset{border:0;padding:0;margin:0}legend,.lb{font-weight:600;margin-bottom:6p
 @media(max-width:600px){.wd{font-size:11px;padding:6px 2px}.wd b{font-size:17px}.ex h3{font-size:21px}}
 </style></head><body>
 <header class="top band"><div class="wrap">
-  <p class="ver">Mi Rutina · v3.4</p>
+  <p class="ver">Mi Rutina · v3.6</p>
   <h1 id="ttl">Rutina de hoy</h1>
   <p class="sub" id="sub"></p>
   <div class="week" id="week"></div>
@@ -161,7 +161,7 @@ fieldset{border:0;padding:0;margin:0}legend,.lb{font-weight:600;margin-bottom:6p
       <ol class="note">
         <li>Toca el número de cada serie <strong>al terminarla</strong>: arranca el descanso y te dice qué sigue. En la última serie te avisa cuál es el siguiente ejercicio para que vayas preparando el aparato.</li>
         <li>"Carga" es el peso que levantas (barra, mancuernas o lo que marca la máquina), no tu peso corporal. Anótala y toca cada serie al terminarla; se recuerda para la próxima vez. En ejercicios con tu propio cuerpo déjala vacía.</li>
-        <li>Toca "Ver cómo se hace" para ver la figura animada del movimiento y la clave de técnica. "Ver video de técnica" abre un tutorial en español elegido para ese ejercicio, enfocado en errores comunes. Si no te convence, "otro video" busca alternativas.</li>
+        <li>Toca "Ver cómo se hace" para ver la figura animada del movimiento y la clave de técnica. "Video corto" abre un Short en español (por lo general menos de un minuto); "Completo" abre el tutorial largo con errores comunes, por si quieres más detalle.</li>
         <li>Progresión: si completas todas las series en el tope del rango de repeticiones con buena técnica, sube 1–2.5 kg en la siguiente sesión.</li>
         <li>Calentamiento: 5–8 minutos de cardio suave (la máquina que prefieras), 3 minutos de movilidad para los músculos del día y 2 series ligeras de aproximación antes del primer ejercicio fuerte.</li>
         <li>Deja 2–3 repeticiones "en reserva" las primeras semanas. Si regresas de una pausa, las primeras 2 semanas la app quita una serie a propósito.</li>
@@ -202,7 +202,7 @@ const T={
 const SPLIT={2:['fbA','fbB'],3:['fbA','fbB','fbC'],4:['up','lo','up','lo'],5:['up','lo','push','pull','legs'],6:['push','pull','legs','push','pull','legs']};
 const PRIO={brazos:['bicep','tricep'],pecho:['pecho'],espalda:['espalda'],hombro:['hombro'],pierna:['cuad','fem'],gluteo:['fem'],ninguna:[]};
 const CAP={45:5,60:7,75:8};
-/* Mi Rutina — figuras v3.3: cinemática inversa (IK) por articulaciones, una pose por ejercicio */
+/* Mi Rutina — figuras v3.6: cinemática inversa (IK) por articulaciones, una pose por ejercicio */
 const FL={ua:26,fa:21,th:37,sh:36,ft:11,n:16};
 const v2={a:(a,b)=>[a[0]+b[0],a[1]+b[1]],s:(a,b)=>[a[0]-b[0],a[1]-b[1]],m:(a,k)=>[a[0]*k,a[1]*k],l:a=>Math.hypot(a[0],a[1])||1e-6};
 v2.u=a=>v2.m(a,1/v2.l(a));
@@ -215,11 +215,18 @@ function ik(a,b,l1,l2,side){
   return[mid,end];
 }
 /* Pose: s=hombro p=cadera w/w2=manos f/f2=pies (objetivos); eb/kb = lado de doblez de codo y rodilla; hd = giro de cabeza (grados); toe = vector del pie */
+function ikA(a,b,l1,l2,want){
+  /* want: +1 o -1 = sentido anatómico del doblez (producto cruz muslo×espinilla / brazo×antebrazo) */
+  let r=ik(a,b,l1,l2,1);const t=v2.s(r[0],a),u=v2.s(r[1],r[0]);
+  if(Math.sign(t[0]*u[1]-t[1]*u[0])!==want)r=ik(a,b,l1,l2,-1);
+  return r;
+}
 function solve(q){
   if(q.fv)return q;
   const up=v2.u(v2.s(q.s,q.p)),h=v2.a(q.s,v2.m(v2.r(up,(q.hd||0)*Math.PI/180),FL.n));
-  const [e,w]=ik(q.s,q.w,FL.ua,FL.fa,q.eb||1),[e2,w2]=ik(q.s,q.w2||q.w,FL.ua,FL.fa,q.eb2||q.eb||1);
-  const [k,f]=ik(q.p,q.f,FL.th,FL.sh,q.kb||-1),[k2,f2]=ik(q.p,q.f2||q.f,FL.th,FL.sh,q.kb2||q.kb||-1);
+  const fc=q.face||1;
+  const [e,w]=ikA(q.s,q.w,FL.ua,FL.fa,-fc),[e2,w2]=ikA(q.s,q.w2||q.w,FL.ua,FL.fa,-fc);
+  const [k,f]=ikA(q.p,q.f,FL.th,FL.sh,fc),[k2,f2]=ikA(q.p,q.f2||q.f,FL.th,FL.sh,fc);
   const t=q.toe||[1,0],t2=q.toe2||t;
   return{h,s:q.s,p:q.p,e,w,e2,w2,k,f,k2,f2,o:v2.a(f,v2.m(v2.u(t),FL.ft)),o2:v2.a(f2,v2.m(v2.u(t2),FL.ft))};
 }
@@ -237,15 +244,15 @@ const POSES={
  squatBW:{A:{...ST},B:{s:[112,72],p:[80,108],w:[158,70]}},
  legpress:{A:{s:[44,78],p:[70,114],w:[82,118],f:[100,84],kb:-1,hd:-8,toe:[-.69,-.72]},B:{f:[122,64]},pr:[['l',26,56,74,122,9],['l',66,124,98,124,7],['r',80,124,6,26],['l',96,104,176,28,3],['a','f',-6,-12,11,7,7]]},
  legext:{A:{s:[76,58],p:[88,100],w:[96,108],f:[124,136],kb:-1,toe:[1,.2]},B:{f:[156,98]},pr:[['r',66,104,44,6],['l',70,104,62,56,7],['r',84,110,6,40],['d','f',2,-3,5]]},
- legcurl:{A:{s:[52,112],p:[100,113],w:[38,126],f:[174,113],kb:1,hd:0,toe:[0,1]},B:{f:[126,80]},pr:[['r',26,118,126,6],['r',36,124,6,26],['r',140,124,6,26],['d','f',0,-6,5]]},
+ legcurl:{A:{face:-1,s:[52,112],p:[100,113],w:[38,126],f:[174,113],kb:1,hd:0,toe:[0,1]},B:{f:[126,80]},pr:[['r',26,118,126,6],['r',36,124,6,26],['r',140,124,6,26],['d','f',0,-6,5]]},
  hinge:{A:{...ST,w:[104,82]},B:{s:[130,82],p:[86,88],w:[128,128]}},
  hipthrust:{A:{s:[50,104],p:[86,134],w:[86,128],f:[132,150],kb:-1,hd:20},B:{s:[50,106],p:[94,108],w:[94,102]},pr:[['r',4,112,46,38]]},
  bridge:{A:{s:[42,142],p:[86,144],w:[76,148],f:[124,150],f2:[154,112],kb:-1,kb2:-1,eb:-1,hd:0},B:{p:[92,118],f2:[162,96]}},
  pressH:{A:{s:[50,104],p:[92,104],w:[54,58],f:[134,150],eb:1,kb:1,hd:0},B:{w:[60,86]},pr:BENCH},
  pressInc:{A:{s:[50,80],p:[86,110],w:[48,34],f:[134,150],eb:1,kb:1},B:{w:[60,62]},pr:[['l',26,60,96,116,8],['r',80,114,40,6],['r',96,120,6,30]]},
- pushup:{A:{s:[70,104],p:[112,118],w:[70,150],f:[180,146],eb:-1,kb:1,hd:0,toe:[0,1]},B:{s:[66,128],p:[110,136]}},
- pushupDecl:{A:{s:[62,106],p:[104,114],w:[62,150],f:[170,122],eb:-1,kb:1,hd:0,toe:[0,1]},B:{s:[58,130],p:[102,128]},pr:[['r',160,126,34,24]]},
- pike:{A:{s:[84,112],p:[116,76],w:[60,150],f:[156,150],eb:1,kb:1,hd:30,toe:[1,.3]},B:{s:[74,128],p:[112,82]}},
+ pushup:{A:{face:-1,s:[70,104],p:[112,118],w:[70,150],f:[180,146],eb:-1,kb:1,hd:0,toe:[0,1]},B:{s:[66,128],p:[110,136]}},
+ pushupDecl:{A:{face:-1,s:[62,106],p:[104,114],w:[62,150],f:[170,122],eb:-1,kb:1,hd:0,toe:[0,1]},B:{s:[58,130],p:[102,128]},pr:[['r',160,126,34,24]]},
+ pike:{A:{face:-1,s:[84,112],p:[116,76],w:[60,150],f:[156,150],eb:1,kb:1,hd:30,toe:[1,.3]},B:{s:[74,128],p:[112,82]}},
  pressV:{A:{...ST,w:[110,36],eb:1},B:{w:[104,-8]}},
  pressVSeat:{A:{s:[90,54],p:[94,96],w:[100,52],f:[132,150],eb:1},B:{w:[96,8]},pr:[['r',76,98,36,6],['l',78,98,72,40,7],['r',90,104,6,46]]},
  facepull:{A:{...ST,s:[96,36],w:[146,30],eb:-1},B:{w:[110,22]},pr:[['c',198,30,'w']]},
@@ -260,7 +267,7 @@ const POSES={
  lunge:{A:{...ST,f:[108,150],f2:[98,150],toe2:[1,0]},B:{s:[96,58],p:[96,98],w:[98,104],f:[132,150],f2:[58,140],toe2:[.7,.7]}},
  bulgarian:{A:{s:[104,36],p:[104,78],w:[106,84],f:[114,150],f2:[40,106],kb2:-1,toe2:[-.9,.4]},B:{s:[100,62],p:[96,104],w:[98,110]},pr:[['r',8,110,40,40]]},
  calf:{A:{...ST,toe:[1,0]},B:{s:[100,28],p:[100,70],w:[102,74],f:[100,143],toe:[.75,.66]},pr:[['r',94,148,26,4]]},
- plank:{A:{s:[70,122],p:[116,128],w:[92,148],f:[190,150],eb:-1,kb:1,hd:0,toe:[0,1]},B:{p:[116,125]}},
+ plank:{A:{face:-1,s:[70,122],p:[116,128],w:[92,148],f:[190,150],eb:-1,kb:1,hd:0,toe:[0,1]},B:{p:[116,125]}},
  legraise:{A:{s:[48,142],p:[94,144],w:[72,148],f:[166,146],kb:1,hd:0},B:{f:[106,72]}},
  cableCrunch:{A:{s:[100,58],p:[96,100],w:[112,46],f:[60,148],kb:-1,eb:-1,toe:[-1,0]},B:{s:[136,100],w:[146,94]},pr:[['c',160,-6,'w']]},
  pulldown:{A:{s:[96,52],p:[100,94],w:[110,6],f:[132,150],kb:-1},B:{w:[116,62],eb:1},pr:[['c',112,-8,'w'],['r',80,96,40,6],['r',96,102,6,48],['r',118,82,18,8]]},
@@ -271,8 +278,8 @@ const POSES={
  pullupNeg:{A:{s:[100,24],p:[98,66],w:[104,6],f:[88,120],kb:1},B:{s:[100,52],p:[100,94],f:[90,148]},pr:[['l',70,6,134,6,4]]},
  invRow:{A:{s:[80,142],p:[120,146],w:[82,96],f:[192,150],eb:1,kb:1,hd:0},B:{s:[84,112],p:[120,128]},pr:[['l',60,96,104,96,5],['r',64,99,4,51],['r',98,99,4,51]]},
  pullover:{A:{s:[56,104],p:[98,104],w:[12,100],f:[140,150],kb:1,hd:0},B:{w:[60,58]},pr:BENCH},
- superman:{A:{s:[56,142],p:[104,144],w:[10,146],f:[178,146],kb:1,hd:0,toe:[1,0]},B:{s:[56,138],w:[12,128],f:[176,132]}},
- yraise:{A:{s:[56,142],p:[104,144],w:[10,146],f:[178,146],kb:1,hd:0},B:{w:[14,126]}},
+ superman:{A:{face:-1,s:[56,142],p:[104,144],w:[10,146],f:[178,146],kb:1,hd:0,toe:[1,0]},B:{s:[56,138],w:[12,128],f:[176,132]}},
+ yraise:{A:{face:-1,s:[56,142],p:[104,144],w:[10,146],f:[178,146],kb:1,hd:0},B:{w:[14,126]}},
  lateral:{A:{...FV0},B:{e:[64,40],w:[44,44],e2:[136,40],w2:[156,44]}},
  fly:{A:{...FV0,e:[70,40],w:[50,28],e2:[130,40],w2:[150,28]},B:{e:[84,60],w:[98,66],e2:[116,60],w2:[102,66]},pr:[['c',4,-4,'w'],['c',196,-4,'w2']]},
  flyDB:{A:{...FV0,e:[72,44],w:[48,36],e2:[128,44],w2:[152,36]},B:{e:[86,30],w:[96,12],e2:[114,30],w2:[104,12]}},
@@ -338,7 +345,6 @@ function figSVG(name,hand,t,showGhost){
   out+=hd(P.w2,fv?1:.45)+hd(P.w,1);
   return out;
 }
-
 const TIP={
 squat:'Pies al ancho de hombros, pecho arriba y la mancuerna pegada al pecho. Baja como si te sentaras entre tus talones; rodillas en dirección de las puntas.',
 squatBar:'Barra sobre la parte alta de la espalda, no en el cuello. Abdomen firme, baja con la cadera hacia atrás y abajo, y sube empujando con todo el pie.',
@@ -408,7 +414,11 @@ const VID={
 'Sentadilla con barra':'HjjLHrW2Www','Prensa de piernas':'hl-EJUQ2yuc','Sentadilla goblet':'FoQsAJ1n0Mk','Sentadilla búlgara':'6d6HlPWgAUs','Zancadas':'Gj9I17P5CsM','Sentadilla con peso corporal':'KQaSGj_jIvA','Extensión de piernas':'OMy3yMefd1g',
 'Peso muerto rumano':'pCrNlGFo7h4','Hip thrust':'jWRNRAgaBxQ','Curl femoral en máquina':'GnqQF5cbDX8','Puente de glúteo a una pierna':'gKuMm9LpA10','Elevación de talones':'JDfWLEipMOc','Plancha':'60mw8lzhxU4','Elevación de piernas acostado':'DlpVQ6yHFTY','Crunch en polea':'ui3iEsYbXtI'
 };
-const vidLinks=n=>{const s='https://www.youtube.com/results?search_query='+encodeURIComponent(n+' técnica correcta errores');return (VID[n]?'<a href="https://www.youtube.com/watch?v='+VID[n]+'" target="_blank" rel="noopener">Ver video de técnica</a> · <a href="'+s+'" target="_blank" rel="noopener" style="font-weight:400">otro video</a>':'<a href="'+s+'" target="_blank" rel="noopener">Buscar video de técnica</a>')};
+const VSH={"Press de banca con barra": "Sb4y8gASMNk", "Press con mancuernas en banco": "rzVYOes3YV4", "Press inclinado con mancuernas": "r9IgDXONI6I", "Lagartijas": "Ko3wlbf9vq0", "Aperturas en polea": "BoK5zO2XoI4", "Aperturas con mancuernas": "1VgEuf-z5Jg", "Lagartijas con pies elevados": "JkxJ9-NpJm0", "Jalón al pecho": "BO2-0i0h3YQ", "Remo en polea sentado": "cwvT80Ve1cE", "Remo con mancuerna a una mano": "tfUjhPbYRVg", "Remo con barra": "FO2jwXSTkYs", "Dominadas asistidas": "nHJs7LFOY2Y", "Remo invertido en mesa o barra": "0ePpOHdKgMU", "Pullover con mancuerna": "Y2WPDYf4Zzw", "Superman en el piso": "3sIt1SqalNQ", "Elevaciones laterales": "uafHNJgATxg", "Pájaros con mancuernas": "4MqI-dhHP5E", "Curl con barra": "-CUfbb0Y_ZI", "Curl alterno con mancuernas": "uzdLzdGtamc", "Curl martillo": "WOxdd51XqVU", "Curl en polea": "bW9h1c23XTk", "Curl inclinado con mancuernas": "EAC-GvFpSt0", "Dominada supina negativa": "Szv52x_uYXA", "Extensión sobre la cabeza con mancuerna": "1YciidUsQhE", "Patada de tríceps": "AN0GyLIlByc", "Fondos en banco": "052QtglU1TI", "Lagartijas diamante": "9uYvQUlTYtw", "Sentadilla con barra": "zUQPdKqE7Nc", "Prensa de piernas": "voXz7k7PXIA", "Sentadilla goblet": "SBuOaFE1vMA", "Zancadas": "f1BRz2DmWfw", "Extensión de piernas": "RbAb6btRr-0", "Peso muerto rumano": "UgqrPwoTick", "Hip thrust": "wxWIen6XQ8g", "Curl femoral en máquina": "6JQflLWhKfg", "Elevación de talones": "Km4Jt6mLkIY", "Plancha": "xTpP37n8kSs", "Elevación de piernas acostado": "3jF0Y7xN5T8", "Crunch en polea": "p-kdPTKDgNs"};
+const vidLinks=n=>{const u=id=>'https://www.youtube.com/watch?v='+id,a=(h,t,st)=>'<a href="'+h+'" target="_blank" rel="noopener"'+(st?' style="font-weight:400"':'')+'>'+t+'</a>';
+  if(VSH[n])return a(u(VSH[n]),'▶ Video corto')+(VID[n]?' · '+a(u(VID[n]),'Completo',1):'');
+  if(VID[n])return a(u(VID[n]),'Ver video (largo, 5–10 min)');
+  return a('https://www.youtube.com/results?search_query='+encodeURIComponent(n+' técnica shorts'),'Buscar video');};
 const openD=new Set();
 const S={get(k,d){try{const v=localStorage.getItem('rut:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rut:'+k,JSON.stringify(v))}catch(e){}}};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -611,7 +621,7 @@ document.getElementById('rf').addEventListener('submit',e=>{
   if(name.length<2){err.textContent='Escribe tu nombre.';return}
   if(gym.length<2){err.textContent='Escribe tu gimnasio.';return}
   if(!document.getElementById('r-ok').checked){err.textContent='Marca la casilla para continuar.';return}
-  R={id:newId(),name,gym,code:INV.g||slug(gym),contact:ct,ref:INV.r||'directo',ts:new Date().toISOString()};
+  R={id:newId(),name,gym,code:(INV.g&&slug(gym)===INV.g)?INV.g:slug(gym),contact:ct,ref:INV.r||'directo',ts:new Date().toISOString()};
   S.set('reg',R);if(!P.name){P.name=name.split(' ')[0];S.set('profile',P)}
   send({tipo:'registro',id:R.id,nombre:name,contacto:ct,codigo:R.code,gimnasio:gym,referido:R.ref,fecha:R.ts});
   render();show('per');window.scrollTo(0,0);toast('¡Listo! Ajusta tu perfil y guarda.');
